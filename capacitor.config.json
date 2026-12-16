@@ -1,0 +1,8 @@
+{
+  "appId": "com.nurfa.iptvplayer",
+  "appName": "NURFA IPTV PLAYER",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http"
+  }
+}
