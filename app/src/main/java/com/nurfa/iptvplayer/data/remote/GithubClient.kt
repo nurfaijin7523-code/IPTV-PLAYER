@@ -7,7 +7,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 
-class GithubException(message: String) : Exception(message)
+open class GithubException(message: String) : Exception(message)
+
+/** Batas 60 permintaan/jam API GitHub (dihitung per jaringan/IP) sudah habis. */
+class GithubRateLimitException(message: String) : GithubException(message)
 
 data class GithubRepoInfo(
     val fullName: String,
@@ -72,10 +75,10 @@ object GithubInput {
 
 class GithubClient(private val http: OkHttpClient) {
 
-    private fun get(url: String): String {
+    private fun get(url: String, githubApi: Boolean = true): String {
         val req = Request.Builder()
             .url(url)
-            .header("Accept", "application/vnd.github+json")
+            .header("Accept", if (githubApi) "application/vnd.github+json" else "application/json")
             .header("User-Agent", "NurfaIptvPlayer/1.1 (Android)")
             .build()
         return try {
@@ -85,8 +88,12 @@ class GithubClient(private val http: OkHttpClient) {
                     val message = when {
                         resp.code == 404 ->
                             "Tidak ditemukan (404). Periksa nama user / repository, dan pastikan repository bersifat publik."
-                        (resp.code == 403 || resp.code == 429) && remaining == "0" ->
-                            "Batas permintaan GitHub tercapai (60 per jam). Coba lagi beberapa menit lagi."
+                        (resp.code == 403 || resp.code == 429) && githubApi && remaining == "0" ->
+                            throw GithubRateLimitException(
+                                "Batas permintaan GitHub (60 per jam, dihitung per jaringan/IP) sudah habis. " +
+                                    "Ketik langsung user/repository (mis. nurfaijin7523-code/nama-repo) " +
+                                    "supaya tetap bisa dimuat, atau coba lagi nanti."
+                            )
                         else -> "GitHub menolak permintaan (HTTP ${resp.code})"
                     }
                     throw GithubException(message)
@@ -117,7 +124,50 @@ class GithubClient(private val http: OkHttpClient) {
         return out
     }
 
+    private val cache = HashMap<String, List<GithubPlaylistFile>>()
+
     fun findPlaylistFiles(owner: String, repo: String, branch: String?): List<GithubPlaylistFile> {
+        val key = "$owner/$repo@${branch.orEmpty()}"
+        cache[key]?.let { return it }
+        val result = try {
+            findViaGithubApi(owner, repo, branch)
+        } catch (e: GithubRateLimitException) {
+            // API GitHub terkena batas -> pakai daftar file dari jsDelivr (tanpa batas 60/jam).
+            findViaJsDelivr(owner, repo, branch) ?: throw e
+        }
+        if (result.isNotEmpty()) cache[key] = result
+        return result
+    }
+
+    private fun findViaJsDelivr(owner: String, repo: String, branch: String?): List<GithubPlaylistFile>? {
+        val branches = if (!branch.isNullOrBlank()) listOf(branch) else listOf("main", "master")
+        for (b in branches) {
+            val urls = listOf(
+                "https://data.jsdelivr.com/v1/package/gh/$owner/$repo@${Uri.encode(b)}/flat",
+                "https://data.jsdelivr.com/v1/packages/gh/$owner/$repo@${Uri.encode(b)}?structure=flat"
+            )
+            for (u in urls) {
+                val body = runCatching { get(u, githubApi = false) }.getOrNull() ?: continue
+                val files = runCatching {
+                    val arr = JSONObject(body).getJSONArray("files")
+                    val out = ArrayList<GithubPlaylistFile>()
+                    for (i in 0 until arr.length()) {
+                        val node = arr.getJSONObject(i)
+                        val path = node.optString("name").removePrefix("/")
+                        val lower = path.lowercase()
+                        if (lower.endsWith(".m3u") || lower.endsWith(".m3u8")) {
+                            out.add(GithubPlaylistFile(owner, repo, b, path, node.optLong("size", 0L)))
+                        }
+                    }
+                    out.sortedBy { it.path.lowercase() }.take(300)
+                }.getOrNull()
+                if (files != null) return files
+            }
+        }
+        return null
+    }
+
+    private fun findViaGithubApi(owner: String, repo: String, branch: String?): List<GithubPlaylistFile> {
         val resolvedBranch = branch?.takeIf { it.isNotBlank() }
             ?: JSONObject(get("https://api.github.com/repos/$owner/$repo"))
                 .optString("default_branch", "main")

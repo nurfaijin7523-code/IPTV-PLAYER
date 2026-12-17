@@ -12,6 +12,8 @@ Aplikasi IPTV / M3U Player Native Android berbasis **Kotlin**, **Jetpack Compose
 5. **Anti hang/stagnan**: pengaman fokus remote — bila elemen yang sedang disorot hilang (mis. channel dikeluarkan dari MY MIX, dialog tertutup), fokus otomatis dikembalikan sehingga remote tetap berfungsi. Penyaringan/pengurutan daftar channel juga dipindah ke thread latar.
 6. **Atur MY MIX**: kolom *Kategori baru* dihapus dari dialog; kategori dibuat lewat tombol **＋ Kategori** di baris MY MIX.
 
+7. **Batas GitHub 60/jam**: bila API GitHub menolak karena batas, daftar file `.m3u/.m3u8` otomatis diambil lewat jsDelivr (tanpa batas) untuk input `user/repo`; hasil juga di-cache selama aplikasi berjalan. Untuk input `username` saja tetap butuh API GitHub, jadi gunakan `user/repo`.
+
 ## Versi 1.1.0 — MY MIX Kategori, Input URL Mudah, Download dari GitHub
 
 ### 1. MY MIX dengan kategori sendiri
