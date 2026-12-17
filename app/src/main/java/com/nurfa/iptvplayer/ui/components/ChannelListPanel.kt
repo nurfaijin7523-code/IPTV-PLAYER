@@ -374,7 +374,7 @@ fun ChannelListPanel(
         }
 
         Text(
-            text = "◀ Kiri / Merah = Menu  •  0 = ♥ MY MIX  •  tahan OK / * = kategori MIX",
+            text = "••• = Menu  •  0 = ♥ MY MIX  •  tahan OK = kategori MIX",
             color = Color(0xFF64748B),
             fontSize = 9.sp,
             maxLines = 1,
@@ -506,7 +506,7 @@ private fun ChannelRowItem(
                         }
                         true
                     }
-                    Key.Zero, Key.NumPad0, Key.Menu, Key.Info, Key.Bookmark, Key.ButtonY -> {
+                    Key.Zero, Key.NumPad0, Key.Info, Key.Bookmark, Key.ButtonY -> {
                         if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                             onToggleFavorite()
                         }
@@ -519,10 +519,8 @@ private fun ChannelRowItem(
                         true
                     }
                     // Pintasan ke tombol Menu tanpa harus menekan Atas berkali-kali:
-                    // tombol Kiri, atau tombol warna Merah / Biru di remote.
-                    Key.DirectionLeft,
-                    Key(android.view.KeyEvent.KEYCODE_PROG_RED),
-                    Key(android.view.KeyEvent.KEYCODE_PROG_BLUE) -> {
+                    // tombol ••• (Menu) atau tombol hapus (⌫) pada remote IndiHome.
+                    Key.Menu, Key.Backspace -> {
                         if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                             onLeftKey()
                         }

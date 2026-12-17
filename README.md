@@ -5,7 +5,7 @@ Aplikasi IPTV / M3U Player Native Android berbasis **Kotlin**, **Jetpack Compose
 
 ## Versi 1.2.0 — Perbaikan Remote Setbox B866F
 
-1. **Pintasan ke Menu**: dari daftar channel tekan **◀ Kiri** (atau tombol **Merah / Biru**) untuk langsung menyorot tombol *Menu*, tanpa menekan Atas berkali-kali.
+1. **Pintasan ke Menu**: dari daftar channel tekan tombol **•••** (Menu) atau **⌫** (hapus) di remote untuk langsung menyorot tombol *Menu*, tanpa menekan Atas berkali-kali. Tombol **0** tetap untuk ♥ MY MIX; tombol Kiri tetap untuk menampilkan daftar channel dari fullscreen.
 2. **Cari Channel dihapus** (mengganggu navigasi remote). Tombol urut A-Z/nomor dipindah ke baris tombol atas (di sebelah *Menu*).
 3. **Fullscreen + tombol Kiri**: daftar channel kini tampil di kiri dan gambar otomatis menyesuaikan di sisi kanan (tidak lagi tertimpa dalam ukuran penuh).
 4. **Tambah Playlist M3U** disederhanakan: tombol *Tempel* dan *Pilih dari GitHub* dihapus. Isi Nama → URL → *Simpan & Muat*. URL EPG hanya muncul bila menekan tombol **+ EPG**. (Download dari GitHub tetap ada di halaman Playlists.)
