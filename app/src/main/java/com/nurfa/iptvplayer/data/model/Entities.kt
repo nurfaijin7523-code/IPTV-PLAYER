@@ -59,3 +59,33 @@ data class EpgProgramEntity(
     val startTime: Long,
     val endTime: Long
 )
+
+/** Kategori buatan pengguna di dalam MY MIX (mis. "News", "Olahraga"). Kategori "ALL" bersifat bawaan (tidak disimpan). */
+@Entity(tableName = "mix_categories")
+data class MixCategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val sortOrder: Int = 0
+)
+
+/**
+ * Keanggotaan channel pada kategori MY MIX.
+ * Disimpan berdasarkan streamUrl (bukan id channel) supaya tetap utuh saat playlist di-refresh.
+ */
+@Entity(
+    tableName = "mix_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = MixCategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["categoryId", "streamUrl"], unique = true)]
+)
+data class MixItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val categoryId: Long,
+    val streamUrl: String
+)

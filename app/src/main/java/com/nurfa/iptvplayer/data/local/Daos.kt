@@ -9,6 +9,8 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.nurfa.iptvplayer.data.model.ChannelEntity
 import com.nurfa.iptvplayer.data.model.EpgProgramEntity
+import com.nurfa.iptvplayer.data.model.MixCategoryEntity
+import com.nurfa.iptvplayer.data.model.MixItemEntity
 import com.nurfa.iptvplayer.data.model.PlaylistEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -53,8 +55,14 @@ interface ChannelDao {
     @Query("SELECT * FROM channels WHERE playlistId = :playlistId ORDER BY channelNumber ASC")
     fun observeByPlaylist(playlistId: Long): Flow<List<ChannelEntity>>
 
+    @Query("SELECT * FROM channels ORDER BY playlistId ASC, channelNumber ASC")
+    fun observeAllAcrossPlaylists(): Flow<List<ChannelEntity>>
+
     @Query("SELECT * FROM channels WHERE playlistId = :playlistId AND isFavorite = 1 ORDER BY channelNumber ASC")
     fun observeFavorites(playlistId: Long): Flow<List<ChannelEntity>>
+
+    @Query("SELECT * FROM channels WHERE isFavorite = 1 ORDER BY playlistId ASC, channelNumber ASC")
+    fun observeAllFavoritesAcrossPlaylists(): Flow<List<ChannelEntity>>
 
     @Query("SELECT * FROM channels WHERE playlistId = :playlistId AND lastWatchedAt > 0 ORDER BY lastWatchedAt DESC LIMIT 20")
     fun observeRecentlyWatched(playlistId: Long): Flow<List<ChannelEntity>>
@@ -88,4 +96,40 @@ interface EpgDao {
 
     @Query("DELETE FROM epg_programs")
     suspend fun clearAll()
+}
+
+@Dao
+interface MixDao {
+    @Query("SELECT * FROM mix_categories ORDER BY sortOrder ASC, id ASC")
+    fun observeCategories(): Flow<List<MixCategoryEntity>>
+
+    @Query("SELECT * FROM mix_items")
+    fun observeAllItems(): Flow<List<MixItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCategory(category: MixCategoryEntity): Long
+
+    @Query("SELECT COUNT(*) FROM mix_categories WHERE name = :name COLLATE NOCASE")
+    suspend fun countByName(name: String): Int
+
+    @Query("SELECT COUNT(*) FROM mix_categories WHERE name = :name COLLATE NOCASE AND id != :excludeId")
+    suspend fun countByNameExcluding(name: String, excludeId: Long): Int
+
+    @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM mix_categories")
+    suspend fun maxSortOrder(): Int
+
+    @Query("UPDATE mix_categories SET name = :name WHERE id = :id")
+    suspend fun renameCategory(id: Long, name: String)
+
+    @Query("DELETE FROM mix_categories WHERE id = :id")
+    suspend fun deleteCategory(id: Long)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertItem(item: MixItemEntity)
+
+    @Query("DELETE FROM mix_items WHERE categoryId = :categoryId AND streamUrl = :streamUrl")
+    suspend fun deleteItem(categoryId: Long, streamUrl: String)
+
+    @Query("DELETE FROM mix_items WHERE streamUrl = :streamUrl")
+    suspend fun deleteItemsByStreamUrl(streamUrl: String)
 }

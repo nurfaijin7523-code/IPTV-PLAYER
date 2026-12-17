@@ -33,7 +33,8 @@ data class UserSettings(
     val accentTheme: AccentTheme = AccentTheme.GOLD,
     val globalEpgUrl: String = "",
     val preferSubtitles: Boolean = false,
-    val preferredAudioLang: String = "ind"
+    val preferredAudioLang: String = "ind",
+    val githubSource: String = ""
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -47,6 +48,7 @@ class SettingsDataStore(private val context: Context) {
         val GLOBAL_EPG_URL = stringPreferencesKey("global_epg_url")
         val PREFER_SUBTITLES = booleanPreferencesKey("prefer_subtitles")
         val PREFERRED_AUDIO_LANG = stringPreferencesKey("preferred_audio_lang")
+        val GITHUB_SOURCE = stringPreferencesKey("github_source")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -63,7 +65,8 @@ class SettingsDataStore(private val context: Context) {
             }.getOrDefault(AccentTheme.GOLD),
             globalEpgUrl = prefs[Keys.GLOBAL_EPG_URL] ?: "",
             preferSubtitles = prefs[Keys.PREFER_SUBTITLES] ?: false,
-            preferredAudioLang = prefs[Keys.PREFERRED_AUDIO_LANG] ?: "ind"
+            preferredAudioLang = prefs[Keys.PREFERRED_AUDIO_LANG] ?: "ind",
+            githubSource = prefs[Keys.GITHUB_SOURCE] ?: ""
         )
     }
 
@@ -101,5 +104,9 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setPreferredAudioLang(lang: String) {
         context.dataStore.edit { it[Keys.PREFERRED_AUDIO_LANG] = lang.trim() }
+    }
+
+    suspend fun setGithubSource(value: String) {
+        context.dataStore.edit { it[Keys.GITHUB_SOURCE] = value.trim() }
     }
 }

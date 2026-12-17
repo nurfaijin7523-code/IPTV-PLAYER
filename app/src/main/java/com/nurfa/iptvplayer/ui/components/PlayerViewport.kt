@@ -1,7 +1,8 @@
 package com.nurfa.iptvplayer.ui.components
 
+import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import com.nurfa.iptvplayer.R
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -104,6 +105,7 @@ fun PlayerViewport(
     var hasPlayerFocus by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val currentChannel = playerState.currentChannel
 
     Box(
         modifier = modifier
@@ -114,48 +116,53 @@ fun PlayerViewport(
                 shape = RoundedCornerShape(if (isFullscreen) 0.dp else 14.dp)
             )
             .clip(RoundedCornerShape(if (isFullscreen) 0.dp else 14.dp))
-            // PENTING: onPreviewKeyEvent & onFocusChanged harus DI ATAS focusable(),
-            // kalau tidak, event tombol remote tidak pernah sampai ke handler.
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA -> {
-                            onSingleTapOrOk()
-                            true
-                        }
-                        Key.DirectionLeft -> {
-                            if (isFullscreen) {
-                                onLeftKeyInFullscreen()
-                                true
+            .then(
+                if (currentChannel != null) {
+                    Modifier
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown) {
+                                when (event.key) {
+                                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA -> {
+                                        onSingleTapOrOk()
+                                        true
+                                    }
+                                    Key.DirectionLeft -> {
+                                        if (isFullscreen) {
+                                            onLeftKeyInFullscreen()
+                                            true
+                                        } else false
+                                    }
+                                    Key.Menu -> {
+                                        if (isFullscreen) onLeftKeyInFullscreen() else onSingleTapOrOk()
+                                        true
+                                    }
+                                    Key.ChannelUp, Key.PageUp, Key.DirectionUp -> {
+                                        if (isFullscreen || event.key != Key.DirectionUp) {
+                                            onNextChannel(); true
+                                        } else false
+                                    }
+                                    Key.ChannelDown, Key.PageDown, Key.DirectionDown -> {
+                                        if (isFullscreen || event.key != Key.DirectionDown) {
+                                            onPrevChannel(); true
+                                        } else false
+                                    }
+                                    Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
+                                        onTogglePlayPause(); true
+                                    }
+                                    Key.Info, Key.Guide -> {
+                                        onSingleTapOrOk(); true
+                                    }
+                                    else -> false
+                                }
                             } else false
                         }
-                        Key.Menu -> {
-                            if (isFullscreen) onLeftKeyInFullscreen() else onSingleTapOrOk()
-                            true
-                        }
-                        Key.ChannelUp, Key.PageUp, Key.DirectionUp -> {
-                            if (isFullscreen || event.key != Key.DirectionUp) {
-                                onNextChannel(); true
-                            } else false
-                        }
-                        Key.ChannelDown, Key.PageDown, Key.DirectionDown -> {
-                            if (isFullscreen || event.key != Key.DirectionDown) {
-                                onPrevChannel(); true
-                            } else false
-                        }
-                        Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
-                            onTogglePlayPause(); true
-                        }
-                        Key.Info, Key.Guide -> {
-                            onSingleTapOrOk(); true
-                        }
-                        else -> false
-                    }
-                } else false
-            }
-            .focusRequester(playerFocusRequester)
-            .onFocusChanged { hasPlayerFocus = it.isFocused }
-            .focusable()
+                        .focusRequester(playerFocusRequester)
+                        .onFocusChanged { hasPlayerFocus = it.isFocused }
+                        .focusable()
+                } else {
+                    Modifier
+                }
+            )
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onSingleTapOrOk() },
@@ -163,8 +170,6 @@ fun PlayerViewport(
                 )
             }
     ) {
-        val currentChannel = playerState.currentChannel
-
         if (currentChannel == null) {
             Box(
                 modifier = Modifier
@@ -207,25 +212,34 @@ fun PlayerViewport(
                         fontSize = 13.sp,
                         color = Color(0xFFCBD5E1)
                     )
-                    Button(onClick = onOpenPlaylists) {
-                        Text("Kelola Playlist M3U")
+                    var btnFocused by remember { mutableStateOf(false) }
+                    Button(
+                        onClick = onOpenPlaylists,
+                        modifier = Modifier
+                            .focusRequester(playerFocusRequester)
+                            .onFocusChanged { btnFocused = it.isFocused }
+                            .border(
+                                width = if (btnFocused) 2.5.dp else 0.dp,
+                                color = if (btnFocused) Color.White else Color.Transparent,
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                    ) {
+                        Text(
+                            text = "Kelola Playlist M3U",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
         } else {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
+                    (LayoutInflater.from(ctx).inflate(R.layout.exo_texture_player_view, null) as PlayerView).apply {
                         useController = false
-                        // Jangan sampai PlayerView mencuri fokus tombol remote dari Compose
                         isFocusable = false
                         isFocusableInTouchMode = false
                         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                         player = exoPlayer
-                        layoutParams = FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
                     }
                 },
                 update = { view ->
